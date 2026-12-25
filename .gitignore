@@ -1,0 +1,10 @@
+build/
+*.o
+*.lst
+*.sym
+*.map
+*.noi
+*.ihx
+*.lk
+*.rel
+*.asm

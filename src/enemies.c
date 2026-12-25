@@ -1,0 +1,252 @@
+#include <gb/gb.h>
+#include <gb/cgb.h>
+#include <stdint.h>
+#include "enemies.h"
+#include "player.h"
+#include "assets.h"
+#include "sfx.h"
+
+uint8_t enemy_active[MAX_ENEMIES];
+int16_t enemy_x[MAX_ENEMIES];
+int16_t enemy_y[MAX_ENEMIES];
+int8_t  enemy_hp[MAX_ENEMIES];
+uint8_t enemy_type[MAX_ENEMIES];
+uint8_t enemy_flash[MAX_ENEMIES];
+
+static uint8_t rng_state;
+static uint8_t spawn_timer;
+static uint8_t anim_tick;
+static uint8_t oam_rotate;
+
+/* Tiny fast 8-bit LFSR RNG (zero multiplication or stdlib overhead) */
+static uint8_t fast_rand(void) {
+    uint8_t bit = (uint8_t)(((rng_state >> 7) ^ (rng_state >> 5) ^ (rng_state >> 4) ^ (rng_state >> 3)) & 1u);
+    rng_state = (uint8_t)((rng_state << 1) | bit);
+    return rng_state;
+}
+
+static uint16_t abs16(int16_t v) {
+    return (v < 0) ? (uint16_t)(-v) : (uint16_t)v;
+}
+
+void enemies_init(void) {
+    uint8_t i;
+    for (i = 0; i < MAX_ENEMIES; i++) {
+        enemy_active[i] = 0;
+        move_sprite((uint8_t)(ENEMY_OAM_BASE + i), 0, 0);
+    }
+    rng_state = 0x5A;
+    spawn_timer = 15; /* First enemy arrives quickly */
+    anim_tick = 0;
+    oam_rotate = 0;
+}
+
+static void spawn_one(int16_t cam_x, int16_t cam_y) {
+    uint8_t i;
+    uint8_t edge;
+    uint8_t r;
+    int16_t sx, sy;
+
+    for (i = 0; i < MAX_ENEMIES; i++) {
+        if (!enemy_active[i]) {
+            break;
+        }
+    }
+    if (i >= MAX_ENEMIES) {
+        return;
+    }
+
+    edge = (uint8_t)(fast_rand() & 3u);
+    r = fast_rand();
+    if (edge == 0) {
+        /* Top edge */
+        sx = (int16_t)(r % 160);
+        sy = -12;
+    } else if (edge == 1) {
+        /* Bottom edge (above HUD) */
+        sx = (int16_t)(r % 160);
+        sy = 140;
+    } else if (edge == 2) {
+        /* Left edge */
+        sx = -10;
+        sy = (int16_t)(r % 132);
+    } else {
+        /* Right edge */
+        sx = 170;
+        sy = (int16_t)(r % 132);
+    }
+
+    enemy_active[i] = 1;
+    enemy_x[i] = (int16_t)((cam_x + sx) << 4);
+    enemy_y[i] = (int16_t)((cam_y + sy) << 4);
+    enemy_flash[i] = 0;
+
+    if (fast_rand() & 1u) {
+        enemy_type[i] = ENEMY_TYPE_BAT;
+        enemy_hp[i] = 1; /* Fast, fragile */
+    } else {
+        enemy_type[i] = ENEMY_TYPE_SKEL;
+        enemy_hp[i] = 2; /* Tougher, steady chase */
+    }
+}
+
+uint8_t enemies_damage(uint8_t idx, int8_t dmg, int16_t from_x, int16_t from_y) {
+    if (!enemy_active[idx]) {
+        return 0;
+    }
+    enemy_hp[idx] = (int8_t)(enemy_hp[idx] - dmg);
+    enemy_flash[idx] = 4;
+
+    /* Small crisp knockback away from hit source */
+    if (enemy_x[idx] > from_x) enemy_x[idx] += 48;
+    else if (enemy_x[idx] < from_x) enemy_x[idx] -= 48;
+    if (enemy_y[idx] > from_y) enemy_y[idx] += 48;
+    else if (enemy_y[idx] < from_y) enemy_y[idx] -= 48;
+
+    if (enemy_hp[idx] <= 0) {
+        enemy_active[idx] = 0;
+        player_kills++;
+        sfx_enemy_die();
+        return 1;
+    }
+    return 0;
+}
+
+uint8_t enemies_bomb_screen(int16_t cam_x, int16_t cam_y) {
+    uint8_t i;
+    uint8_t killed = 0;
+    for (i = 0; i < MAX_ENEMIES; i++) {
+        if (!enemy_active[i]) {
+            continue;
+        }
+        int16_t sx = (int16_t)(enemy_x[i] >> 4) - cam_x;
+        int16_t sy = (int16_t)(enemy_y[i] >> 4) - cam_y;
+        if (sx >= -12 && sx <= 172 && sy >= -16 && sy <= 144) {
+            enemy_active[i] = 0;
+            killed++;
+        }
+    }
+    player_kills = (uint16_t)(player_kills + killed);
+    return killed;
+}
+
+uint8_t enemies_find_nearest(int16_t target_x, int16_t target_y, uint16_t max_dist_px) {
+    uint8_t i;
+    uint8_t best = 0xFF;
+    uint16_t best_dist = max_dist_px;
+
+    for (i = 0; i < MAX_ENEMIES; i++) {
+        if (!enemy_active[i]) {
+            continue;
+        }
+        uint16_t dx = abs16((int16_t)((enemy_x[i] - target_x) >> 4));
+        uint16_t dy = abs16((int16_t)((enemy_y[i] - target_y) >> 4));
+        uint16_t dist = (uint16_t)(dx + dy); /* Fast Manhattan distance */
+        if (dist < best_dist) {
+            best_dist = dist;
+            best = i;
+        }
+    }
+    return best;
+}
+
+void enemies_update(int16_t cam_x, int16_t cam_y) {
+    uint8_t i;
+    uint8_t spawn_interval;
+
+    anim_tick++;
+
+    /* Escalate spawn speed as kills rise so hordes build up nicely */
+    if (player_kills < 15)      spawn_interval = 24;
+    else if (player_kills < 40) spawn_interval = 16;
+    else                        spawn_interval = 10;
+
+    if (spawn_timer > 0) {
+        spawn_timer--;
+    } else {
+        spawn_one(cam_x, cam_y);
+        if (player_kills >= 10) {
+            spawn_one(cam_x, cam_y);
+        }
+        spawn_timer = spawn_interval;
+    }
+
+    for (i = 0; i < MAX_ENEMIES; i++) {
+        uint8_t spd;
+        int16_t dx, dy;
+        int16_t pdx, pdy;
+
+        if (!enemy_active[i]) {
+            continue;
+        }
+        if (enemy_flash[i] > 0) {
+            enemy_flash[i]--;
+        }
+
+        /* Simple fast chase AI in Q12.4 subpixels */
+        spd = (enemy_type[i] == ENEMY_TYPE_BAT) ? 11 : 7; /* ~0.7 vs ~0.44 px/f */
+        dx = (int16_t)(player_x - enemy_x[i]);
+        dy = (int16_t)(player_y - enemy_y[i]);
+
+        if (dx > 16)       enemy_x[i] += spd;
+        else if (dx < -16) enemy_x[i] -= spd;
+        if (dy > 16)       enemy_y[i] += spd;
+        else if (dy < -16) enemy_y[i] -= spd;
+
+        /* Contact damage check (tight 8px hitbox feels fair) */
+        pdx = (int16_t)((enemy_x[i] - player_x) >> 4);
+        pdy = (int16_t)((enemy_y[i] - player_y) >> 4);
+        if (pdx >= -8 && pdx <= 8 && pdy >= -9 && pdy <= 9) {
+            player_take_damage();
+        }
+    }
+}
+
+void enemies_render(int16_t cam_x, int16_t cam_y) {
+    uint8_t i;
+    uint8_t frame = (uint8_t)((anim_tick >> 3) & 1u);
+
+    /* Rotate OAM write order each frame to reduce 10-sprites/scanline dropouts */
+    oam_rotate = (uint8_t)((oam_rotate + 7u) % MAX_ENEMIES);
+
+    for (i = 0; i < MAX_ENEMIES; i++) {
+        uint8_t idx = (uint8_t)((i + oam_rotate) % MAX_ENEMIES);
+        uint8_t slot = (uint8_t)(ENEMY_OAM_BASE + i);
+
+        if (!enemy_active[idx]) {
+            move_sprite(slot, 0, 0);
+            continue;
+        }
+
+        int16_t sx = (int16_t)(enemy_x[idx] >> 4) - cam_x;
+        int16_t sy = (int16_t)(enemy_y[idx] >> 4) - cam_y;
+
+        /* Hide off-screen enemies or those overlapping bottom HUD row */
+        if (sx < -8 || sx > 168 || sy < -16 || sy > 136) {
+            move_sprite(slot, 0, 0);
+            continue;
+        }
+
+        uint8_t tile;
+        uint8_t props;
+        if (enemy_type[idx] == ENEMY_TYPE_BAT) {
+            tile = frame ? TILE_BAT_F2 : TILE_BAT_F1;
+            props = OAMF_CGB_PAL3;
+        } else {
+            tile = frame ? TILE_SKEL_F2 : TILE_SKEL_F1;
+            props = OAMF_CGB_PAL2;
+        }
+
+        /* Hit-flash swaps briefly to bright gold spark palette */
+        if (enemy_flash[idx] > 0) {
+            props = OAMF_CGB_PAL5;
+        }
+        if (enemy_x[idx] > player_x) {
+            props |= S_FLIPX;
+        }
+
+        set_sprite_tile(slot, tile);
+        set_sprite_prop(slot, props);
+        move_sprite(slot, (uint8_t)(sx + 4), (uint8_t)(sy + 8));
+    }
+}
