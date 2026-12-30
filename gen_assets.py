@@ -438,75 +438,76 @@ FONT_GLYPHS = {
 }
 
 
-# --- ENEMY: SKELETON (8x16, 1 sprite, Palette 2: outline, bone, cyan eye) ---
-SKELETON_F1 = [
-    "..1111..",
-    ".122221.",
-    ".123231.",
-    ".122221.",
-    "..1212..",
+# --- ENEMY: VIRUS (8x16, 1 sprite, Palette 2: outline, toxic lime, magenta core) ---
+VIRUS_F1 = [
+    "........",
+    "........",
     "...11...",
-    ".112211.",
-    ".121121.",
+    ".1.12.1.",
     "..1221..",
-    ".1.11.1.",
+    "11233211",
+    ".123321.",
+    "11222211",
     "..1221..",
-    "..1..1..",
-    ".12..21.",
-    ".11..11.",
-    "..1..1..",
+    ".1.12.1.",
+    "...11...",
+    "........",
+    "........",
+    "........",
+    "........",
     "........",
 ]
-SKELETON_F2 = [
+VIRUS_F2 = [
     "........",
-    "..1111..",
-    ".122221.",
-    ".123231.",
-    ".122221.",
-    "..1212..",
     "...11...",
+    "1..12..1",
     ".112211.",
-    ".121121.",
     "..1221..",
-    ".1.11.1.",
+    ".123321.",
+    "12233221",
+    ".122221.",
     "..1221..",
-    "..1..1..",
-    "..21.12.",
-    "..11..1.",
+    ".112211.",
+    "1..12..1",
+    "...11...",
+    "........",
+    "........",
+    "........",
     "........",
 ]
 
-# --- ENEMY: BAT (8x16, 1 sprite, Palette 3: outline, purple, crimson eye) ---
-BAT_F1 = [
+# --- ENEMY: SLIME (8x16, 1 sprite, Palette 3: outline, bright teal, white shine) ---
+# F1 = squished / charging on ground; F2 = stretched / hopping
+SLIME_F1 = [
     "........",
     "........",
     "........",
-    "1......1",
-    "121..121",
-    "12211221",
-    ".123231.",
-    "..1221..",
-    "..1221..",
-    "...11...",
     "........",
     "........",
+    "........",
+    "..1111..",
+    ".123221.",
+    "12322221",
+    "12212121",
+    "12222221",
+    ".111111.",
     "........",
     "........",
     "........",
     "........",
 ]
-BAT_F2 = [
+SLIME_F2 = [
     "........",
     "........",
     "........",
-    "........",
-    "........",
-    "..1..1..",
-    ".121121.",
-    "12232321",
-    "12122121",
-    "1..11..1",
-    "........",
+    "..1111..",
+    ".123221.",
+    ".123221.",
+    "12212121",
+    "12222221",
+    "12222221",
+    ".122221.",
+    "..1111..",
     "........",
     "........",
     "........",
@@ -600,10 +601,10 @@ def main() -> None:
 
     # Append 8x16 single sprites (2 tiles each, starting at tile index 72)
     extra_8x16 = [
-        SKELETON_F1,  # 72
-        SKELETON_F2,  # 74
-        BAT_F1,       # 76
-        BAT_F2,       # 78
+        VIRUS_F1,     # 72
+        VIRUS_F2,     # 74
+        SLIME_F1,     # 76
+        SLIME_F2,     # 78
         BOLT_TILE,    # 80
         SPARK_TILE,   # 82
     ]
@@ -636,10 +637,10 @@ def main() -> None:
         rgb_hex("#000000"), rgb_hex("#181828"), rgb_hex("#F8FAFC"), rgb_hex("#E63946"),
         # Pal 1: Plague Doctor (rich gothic indigo cloak, bone beak, glowing amber)
         rgb_hex("#000000"), rgb_hex("#1D1633"), rgb_hex("#F4EFE0"), rgb_hex("#FFB020"),
-        # Pal 2: Skeleton (outline, bone, glowing cyan eyes)
-        rgb_hex("#000000"), rgb_hex("#181828"), rgb_hex("#E8E4D4"), rgb_hex("#4CC9F0"),
-        # Pal 3: Bat (outline, deep purple, glowing crimson eyes)
-        rgb_hex("#000000"), rgb_hex("#181828"), rgb_hex("#8A4FFF"), rgb_hex("#FF4D6D"),
+        # Pal 2: Virus (outline, toxic lime, bright magenta core)
+        rgb_hex("#000000"), rgb_hex("#181828"), rgb_hex("#80ED99"), rgb_hex("#FF2A85"),
+        # Pal 3: Slime (outline, bright teal-cyan, white shine)
+        rgb_hex("#000000"), rgb_hex("#181828"), rgb_hex("#2EC4B6"), rgb_hex("#E0FBFC"),
         # Pal 4: Magic Bolt (outline, bright cyan, pure white core)
         rgb_hex("#000000"), rgb_hex("#102530"), rgb_hex("#48CAE4"), rgb_hex("#FFFFFF"),
         # Pal 5: Bomb Spark (outline, bright orange, white-gold)
@@ -689,10 +690,10 @@ def main() -> None:
         "#define SKIN_PLAGUE_BASE  36",
         "",
         "/* Enemy, projectile & effect 8x16 sprite tile indices */",
-        "#define TILE_SKEL_F1      72",
-        "#define TILE_SKEL_F2      74",
-        "#define TILE_BAT_F1       76",
-        "#define TILE_BAT_F2       78",
+        "#define TILE_VIRUS_F1     72",
+        "#define TILE_VIRUS_F2     74",
+        "#define TILE_SLIME_F1     76",
+        "#define TILE_SLIME_F2     78",
         "#define TILE_BOLT         80",
         "#define TILE_SPARK        82",
         "",

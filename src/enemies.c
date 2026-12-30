@@ -12,6 +12,13 @@ int16_t enemy_y[MAX_ENEMIES];
 int8_t  enemy_hp[MAX_ENEMIES];
 uint8_t enemy_type[MAX_ENEMIES];
 uint8_t enemy_flash[MAX_ENEMIES];
+static uint8_t enemy_ai_timer[MAX_ENEMIES];
+
+/* 16-step sine wobble in Q12.4 subpixels for floating Virus zig-zag AI */
+static const int8_t virus_wobble[16] = {
+    0, 3, 5, 6, 6, 5, 3, 0,
+    0, -3, -5, -6, -6, -5, -3, 0
+};
 
 static uint8_t rng_state;
 static uint8_t spawn_timer;
@@ -80,13 +87,14 @@ static void spawn_one(int16_t cam_x, int16_t cam_y) {
     enemy_x[i] = (int16_t)((cam_x + sx) << 4);
     enemy_y[i] = (int16_t)((cam_y + sy) << 4);
     enemy_flash[i] = 0;
+    enemy_ai_timer[i] = (uint8_t)(fast_rand() & 0x2Fu);
 
     if (fast_rand() & 1u) {
-        enemy_type[i] = ENEMY_TYPE_BAT;
-        enemy_hp[i] = 1; /* Fast, fragile */
+        enemy_type[i] = ENEMY_TYPE_VIRUS;
+        enemy_hp[i] = 1; /* Fast, erratic, fragile */
     } else {
-        enemy_type[i] = ENEMY_TYPE_SKEL;
-        enemy_hp[i] = 2; /* Tougher, steady chase */
+        enemy_type[i] = ENEMY_TYPE_SLIME;
+        enemy_hp[i] = 2; /* Tougher, hop-and-pause */
     }
 }
 
@@ -175,6 +183,7 @@ void enemies_update(int16_t cam_x, int16_t cam_y) {
         uint8_t spd;
         int16_t dx, dy;
         int16_t pdx, pdy;
+        uint8_t t;
 
         if (!enemy_active[i]) {
             continue;
@@ -183,15 +192,35 @@ void enemies_update(int16_t cam_x, int16_t cam_y) {
             enemy_flash[i]--;
         }
 
-        /* Simple fast chase AI in Q12.4 subpixels */
-        spd = (enemy_type[i] == ENEMY_TYPE_BAT) ? 11 : 7; /* ~0.7 vs ~0.44 px/f */
+        t = (uint8_t)(enemy_ai_timer[i] + 1u);
+        if (t >= 48u) {
+            t = 0;
+        }
+        enemy_ai_timer[i] = t;
+
         dx = (int16_t)(player_x - enemy_x[i]);
         dy = (int16_t)(player_y - enemy_y[i]);
 
-        if (dx > 16)       enemy_x[i] += spd;
-        else if (dx < -16) enemy_x[i] -= spd;
-        if (dy > 16)       enemy_y[i] += spd;
-        else if (dy < -16) enemy_y[i] -= spd;
+        if (enemy_type[i] == ENEMY_TYPE_VIRUS) {
+            /* Virus AI: steady float + sine-wave zig-zag weave */
+            spd = 10;
+            if (dx > 16)       enemy_x[i] += spd;
+            else if (dx < -16) enemy_x[i] -= spd;
+            if (dy > 16)       enemy_y[i] += spd;
+            else if (dy < -16) enemy_y[i] -= spd;
+
+            enemy_x[i] += virus_wobble[(uint8_t)((t >> 1) & 0x0Fu)];
+            enemy_y[i] += virus_wobble[(uint8_t)(((t >> 1) + 4u) & 0x0Fu)];
+        } else {
+            /* Slime AI: squish/charge for 24 frames, then hop-lunge for 24 frames */
+            if (t >= 24u) {
+                spd = 14;
+                if (dx > 16)       enemy_x[i] += spd;
+                else if (dx < -16) enemy_x[i] -= spd;
+                if (dy > 16)       enemy_y[i] += spd;
+                else if (dy < -16) enemy_y[i] -= spd;
+            }
+        }
 
         /* Contact damage check (tight 8px hitbox feels fair) */
         pdx = (int16_t)((enemy_x[i] - player_x) >> 4);
@@ -204,7 +233,7 @@ void enemies_update(int16_t cam_x, int16_t cam_y) {
 
 void enemies_render(int16_t cam_x, int16_t cam_y) {
     uint8_t i;
-    uint8_t frame = (uint8_t)((anim_tick >> 3) & 1u);
+    uint8_t pulse = (uint8_t)((anim_tick >> 3) & 1u);
 
     /* Rotate OAM write order each frame to reduce 10-sprites/scanline dropouts */
     oam_rotate = (uint8_t)((oam_rotate + 7u) % MAX_ENEMIES);
@@ -229,12 +258,13 @@ void enemies_render(int16_t cam_x, int16_t cam_y) {
 
         uint8_t tile;
         uint8_t props;
-        if (enemy_type[idx] == ENEMY_TYPE_BAT) {
-            tile = frame ? TILE_BAT_F2 : TILE_BAT_F1;
-            props = OAMF_CGB_PAL3;
-        } else {
-            tile = frame ? TILE_SKEL_F2 : TILE_SKEL_F1;
+        if (enemy_type[idx] == ENEMY_TYPE_VIRUS) {
+            tile = pulse ? TILE_VIRUS_F2 : TILE_VIRUS_F1;
             props = OAMF_CGB_PAL2;
+        } else {
+            /* Slime shows squished F1 while charging, stretched F2 while hopping */
+            tile = (enemy_ai_timer[idx] >= 24u) ? TILE_SLIME_F2 : TILE_SLIME_F1;
+            props = OAMF_CGB_PAL3;
         }
 
         /* Hit-flash swaps briefly to bright gold spark palette */

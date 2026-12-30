@@ -7,8 +7,8 @@
 #define MAX_ENEMIES       20
 #define ENEMY_OAM_BASE    12
 
-#define ENEMY_TYPE_SKEL   0
-#define ENEMY_TYPE_BAT    1
+#define ENEMY_TYPE_VIRUS  0
+#define ENEMY_TYPE_SLIME  1
 
 /* Struct-of-Arrays (SoA) layout for fast SM83/SDCC indexing */
 extern uint8_t enemy_active[MAX_ENEMIES];

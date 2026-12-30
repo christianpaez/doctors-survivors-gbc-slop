@@ -22,10 +22,10 @@
 #define SKIN_PLAGUE_BASE  36
 
 /* Enemy, projectile & effect 8x16 sprite tile indices */
-#define TILE_SKEL_F1      72
-#define TILE_SKEL_F2      74
-#define TILE_BAT_F1       76
-#define TILE_BAT_F2       78
+#define TILE_VIRUS_F1     72
+#define TILE_VIRUS_F2     74
+#define TILE_SLIME_F1     76
+#define TILE_SLIME_F2     78
 #define TILE_BOLT         80
 #define TILE_SPARK        82
 
