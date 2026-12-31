@@ -297,16 +297,24 @@ void enemies_update(int16_t cam_x, int16_t cam_y) {
 void enemies_render(int16_t cam_x, int16_t cam_y) {
     uint8_t i;
     uint8_t pulse = (uint8_t)((anim_tick >> 3) & 1u);
+    uint8_t idx;
 
-    /* Rotate OAM write order each frame to reduce 10-sprites/scanline dropouts */
-    oam_rotate = (uint8_t)((oam_rotate + 7u) % MAX_ENEMIES);
+    /* Rotate OAM write order each frame without software division (%) */
+    oam_rotate += 7u;
+    if (oam_rotate >= MAX_ENEMIES) {
+        oam_rotate -= MAX_ENEMIES;
+    }
+    idx = oam_rotate;
 
     for (i = 0; i < MAX_ENEMIES; i++) {
-        uint8_t idx = (uint8_t)((i + oam_rotate) % MAX_ENEMIES);
         uint8_t slot = (uint8_t)(ENEMY_OAM_BASE + i);
+        if (idx >= MAX_ENEMIES) {
+            idx = 0;
+        }
 
         if (!enemy_active[idx]) {
             move_sprite(slot, 0, 0);
+            idx++;
             continue;
         }
 
@@ -316,6 +324,7 @@ void enemies_render(int16_t cam_x, int16_t cam_y) {
         /* Hide off-screen enemies or those overlapping bottom HUD row */
         if (sx < -8 || sx > 168 || sy < -16 || sy > 136) {
             move_sprite(slot, 0, 0);
+            idx++;
             continue;
         }
 
@@ -344,5 +353,6 @@ void enemies_render(int16_t cam_x, int16_t cam_y) {
         set_sprite_tile(slot, tile);
         set_sprite_prop(slot, props);
         move_sprite(slot, (uint8_t)(sx + 4), (uint8_t)(sy + 8));
+        idx++;
     }
 }

@@ -62,7 +62,16 @@ void hud_init(uint8_t is_cgb) {
 }
 
 void hud_update(uint8_t game_state) {
+    static uint8_t last_state = 0xFF;
+    static uint8_t hud_tick = 0;
     uint8_t i;
+
+    hud_tick++;
+    if (game_state == HUD_STATE_PLAY && last_state == HUD_STATE_PLAY && (hud_tick & 7u) != 0u) {
+        return;
+    }
+    last_state = game_state;
+
     for (i = 0; i < 20; i++) {
         hud_row[i] = char_to_tile(' ');
     }
