@@ -12,6 +12,7 @@
 #define HUD_STATE_LEVELUP  3
 
 extern uint8_t levelup_choice;
+extern uint8_t current_fps;
 
 /* Matches FONT_CHARS in gen_assets.py:
  * " 0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ:.-"
@@ -106,9 +107,9 @@ void hud_update(uint8_t game_state) {
             hud_row[14] = char_to_tile('S');
         }
 
-        put_str(16, "K:");
-        hud_row[18] = char_to_tile((char)('0' + ((player_kills / 10u) % 10u)));
-        hud_row[19] = char_to_tile((char)('0' + (player_kills % 10u)));
+        put_str(16, "F:");
+        hud_row[18] = char_to_tile((char)('0' + ((current_fps / 10u) % 10u)));
+        hud_row[19] = char_to_tile((char)('0' + (current_fps % 10u)));
     }
 
     set_win_tiles(0, 0, 20, 1, hud_row);

@@ -33,6 +33,7 @@
 #define STATE_LEVELUP  3
 
 uint8_t levelup_choice = 0;
+uint8_t current_fps = 60;
 static uint8_t game_state;
 static uint8_t is_cgb;
 
@@ -49,6 +50,8 @@ static void reset_game(void) {
 
 void main(void) {
     uint8_t prev_flash = 0;
+    uint8_t fps_frames = 0;
+    uint16_t fps_last_tick = sys_time;
 
     is_cgb = (_cpu == CGB_TYPE) ? 1 : 0;
     if (is_cgb) {
@@ -91,6 +94,13 @@ void main(void) {
         int8_t  shake_y = 0;
 
         vsync();
+
+        fps_frames++;
+        if ((uint16_t)(sys_time - fps_last_tick) >= 60u) {
+            current_fps = (fps_frames > 60u) ? 60u : fps_frames;
+            fps_frames = 0;
+            fps_last_tick = sys_time;
+        }
 
         /* Commit background palette flash at very start of VBlank (before row 0) */
         if (is_cgb) {
