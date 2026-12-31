@@ -21,6 +21,12 @@ static const int8_t virus_wobble[16] = {
     0, -3, -5, -6, -6, -5, -3, 0
 };
 
+uint8_t stage_level;
+uint8_t stage_cleared;
+static uint8_t stage_kills;
+static uint8_t boss_spawned;
+static uint16_t horde_timer;
+
 static uint8_t rng_state;
 static uint8_t spawn_timer;
 static uint8_t anim_tick;
@@ -37,12 +43,25 @@ static uint16_t abs16(int16_t v) {
     return (v < 0) ? (uint16_t)(-v) : (uint16_t)v;
 }
 
+void enemies_next_stage(void) {
+    stage_level++;
+    stage_kills = 0;
+    boss_spawned = 0;
+    stage_cleared = 0;
+    horde_timer = 0;
+}
+
 void enemies_init(void) {
     uint8_t i;
     for (i = 0; i < MAX_ENEMIES; i++) {
         enemy_active[i] = 0;
         move_sprite((uint8_t)(ENEMY_OAM_BASE + i), 0, 0);
     }
+    stage_level = 1;
+    stage_kills = 0;
+    boss_spawned = 0;
+    stage_cleared = 0;
+    horde_timer = 0;
     rng_state = 0x5A;
     spawn_timer = 15; /* First enemy arrives quickly */
     anim_tick = 0;
@@ -115,6 +134,10 @@ uint8_t enemies_damage(uint8_t idx, int8_t dmg, int16_t from_x, int16_t from_y) 
     if (enemy_hp[idx] <= 0) {
         enemy_active[idx] = 0;
         player_kills++;
+        stage_kills++;
+        if (enemy_type[idx] == ENEMY_TYPE_BOSS) {
+            stage_cleared = 1;
+        }
         powerups_try_spawn(enemy_x[idx], enemy_y[idx]);
         sfx_enemy_die();
         return 1;
@@ -132,11 +155,16 @@ uint8_t enemies_bomb_screen(int16_t cam_x, int16_t cam_y) {
         int16_t sx = (int16_t)(enemy_x[i] >> 4) - cam_x;
         int16_t sy = (int16_t)(enemy_y[i] >> 4) - cam_y;
         if (sx >= -12 && sx <= 172 && sy >= -16 && sy <= 144) {
-            enemy_active[i] = 0;
-            killed++;
+            if (enemy_type[i] == ENEMY_TYPE_BOSS) {
+                enemies_damage(i, 4, player_x, player_y);
+            } else {
+                enemy_active[i] = 0;
+                killed++;
+            }
         }
     }
     player_kills = (uint16_t)(player_kills + killed);
+    stage_kills = (uint8_t)(stage_kills + killed);
     return killed;
 }
 
@@ -166,8 +194,34 @@ void enemies_update(int16_t cam_x, int16_t cam_y) {
 
     anim_tick++;
 
-    /* Escalate spawn speed as kills rise so hordes build up nicely */
-    if (player_kills < 15)      spawn_interval = 24;
+    /* Horde spike every ~18s (1080 frames) for 3s (180 frames) */
+    horde_timer++;
+    if (horde_timer >= 1080u) {
+        horde_timer = 0;
+    }
+
+    /* Spawn Super Virus Boss once per stage at 15 kills */
+    if (!boss_spawned && stage_kills >= 15u) {
+        uint8_t b;
+        for (b = 0; b < MAX_ENEMIES; b++) {
+            if (!enemy_active[b]) {
+                enemy_active[b] = 1;
+                enemy_type[b] = ENEMY_TYPE_BOSS;
+                enemy_hp[b] = (int8_t)(8 + (stage_level << 1));
+                enemy_x[b] = (int16_t)((cam_x + 170) << 4);
+                enemy_y[b] = (int16_t)((cam_y + 68) << 4);
+                enemy_flash[b] = 0;
+                enemy_ai_timer[b] = 0;
+                boss_spawned = 1;
+                sfx_bomb_ready();
+                break;
+            }
+        }
+    }
+
+    /* Escalate spawn speed as kills rise + Horde Spikes */
+    if (horde_timer >= 900u)      spawn_interval = 7;
+    else if (player_kills < 15) spawn_interval = 24;
     else if (player_kills < 40) spawn_interval = 16;
     else                        spawn_interval = 10;
 
@@ -203,7 +257,14 @@ void enemies_update(int16_t cam_x, int16_t cam_y) {
         dx = (int16_t)(player_x - enemy_x[i]);
         dy = (int16_t)(player_y - enemy_y[i]);
 
-        if (enemy_type[i] == ENEMY_TYPE_VIRUS) {
+        if (enemy_type[i] == ENEMY_TYPE_BOSS) {
+            /* Super Virus Boss: fast, relentless chase */
+            spd = 12;
+            if (dx > 16)       enemy_x[i] += spd;
+            else if (dx < -16) enemy_x[i] -= spd;
+            if (dy > 16)       enemy_y[i] += spd;
+            else if (dy < -16) enemy_y[i] -= spd;
+        } else if (enemy_type[i] == ENEMY_TYPE_VIRUS) {
             /* Virus AI: steady float + sine-wave zig-zag weave */
             spd = 10;
             if (dx > 16)       enemy_x[i] += spd;
@@ -260,7 +321,10 @@ void enemies_render(int16_t cam_x, int16_t cam_y) {
 
         uint8_t tile;
         uint8_t props;
-        if (enemy_type[idx] == ENEMY_TYPE_VIRUS) {
+        if (enemy_type[idx] == ENEMY_TYPE_BOSS) {
+            tile = pulse ? TILE_VIRUS_F2 : TILE_VIRUS_F1;
+            props = OAMF_CGB_PAL5; /* Gold Super Virus */
+        } else if (enemy_type[idx] == ENEMY_TYPE_VIRUS) {
             tile = pulse ? TILE_VIRUS_F2 : TILE_VIRUS_F1;
             props = OAMF_CGB_PAL2;
         } else {

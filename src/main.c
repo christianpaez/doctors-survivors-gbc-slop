@@ -30,7 +30,9 @@
 #define STATE_PLAY     0
 #define STATE_PAUSE    1
 #define STATE_GAMEOVER 2
+#define STATE_LEVELUP  3
 
+uint8_t levelup_choice = 0;
 static uint8_t game_state;
 static uint8_t is_cgb;
 
@@ -121,11 +123,34 @@ void main(void) {
 
                 if (player_hp <= 0) {
                     game_state = STATE_GAMEOVER;
+                } else if (stage_cleared) {
+                    levelup_choice = 0;
+                    game_state = STATE_LEVELUP;
+                    sfx_bomb_ready();
                 }
             }
         } else if (game_state == STATE_PAUSE) {
             if (input_pressed & J_START) {
                 game_state = STATE_PLAY;
+            }
+        } else if (game_state == STATE_LEVELUP) {
+            if (input_pressed & J_LEFT) {
+                levelup_choice = (uint8_t)((levelup_choice + 2u) % 3u);
+            }
+            if (input_pressed & J_RIGHT) {
+                levelup_choice = (uint8_t)((levelup_choice + 1u) % 3u);
+            }
+            if (input_pressed & J_A) {
+                if (levelup_choice == 2u) {
+                    player_hp = PLAYER_MAX_HP;
+                } else if (levelup_choice == 1u) {
+                    bomb_cooldown = 0;
+                } else {
+                    player_stamina = PLAYER_MAX_STAMINA;
+                }
+                enemies_next_stage();
+                game_state = STATE_PLAY;
+                sfx_shoot();
             }
         } else {
             if (input_pressed & J_START) {

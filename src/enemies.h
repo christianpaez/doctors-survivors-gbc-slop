@@ -9,6 +9,7 @@
 
 #define ENEMY_TYPE_VIRUS  0
 #define ENEMY_TYPE_SLIME  1
+#define ENEMY_TYPE_BOSS   2
 
 /* Struct-of-Arrays (SoA) layout for fast SM83/SDCC indexing */
 extern uint8_t enemy_active[MAX_ENEMIES];
@@ -17,6 +18,11 @@ extern int16_t enemy_y[MAX_ENEMIES];       /* Q12.4 world position */
 extern int8_t  enemy_hp[MAX_ENEMIES];
 extern uint8_t enemy_type[MAX_ENEMIES];
 extern uint8_t enemy_flash[MAX_ENEMIES];   /* Hit flash frames */
+
+extern uint8_t stage_level;
+extern uint8_t stage_cleared;
+
+void enemies_next_stage(void);
 
 void enemies_init(void);
 void enemies_update(int16_t cam_x, int16_t cam_y);

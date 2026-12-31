@@ -9,6 +9,9 @@
 #define HUD_STATE_PLAY     0
 #define HUD_STATE_PAUSE    1
 #define HUD_STATE_GAMEOVER 2
+#define HUD_STATE_LEVELUP  3
+
+extern uint8_t levelup_choice;
 
 /* Matches FONT_CHARS in gen_assets.py:
  * " 0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ:.-"
@@ -69,6 +72,16 @@ void hud_update(uint8_t game_state) {
         put_str(0, "KO K:");
         put_u3(5, player_kills);
         put_str(9, " START:RETRY");
+    } else if (game_state == HUD_STATE_LEVELUP) {
+        /* 20 cols: "UP:1.DMG 2.FIR 3.HP " with '>' cursor */
+        put_str(0, "UP");
+        hud_row[2] = char_to_tile((levelup_choice == 0) ? '-' : ' ');
+        put_str(3, "DMG");
+        hud_row[7] = char_to_tile((levelup_choice == 1) ? '-' : ' ');
+        put_str(8, "FIR");
+        hud_row[12] = char_to_tile((levelup_choice == 2) ? '-' : ' ');
+        put_str(13, "HP");
+        put_str(16, "A:OK");
     } else {
         /* 20 cols: "H:5 S:--- B:RDY K:00" */
         put_str(0, "H:");
