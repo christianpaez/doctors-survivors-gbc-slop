@@ -6,6 +6,7 @@
 #include "player.h"
 #include "assets.h"
 #include "sfx.h"
+#include "powerups.h"
 
 static uint8_t proj_active[MAX_PROJECTILES];
 static int16_t proj_x[MAX_PROJECTILES];
@@ -15,6 +16,11 @@ static int8_t  proj_vy[MAX_PROJECTILES];
 static uint8_t proj_life[MAX_PROJECTILES];
 
 static uint8_t fire_timer;
+static uint8_t orbit_step;
+
+/* 16-step circle (~22px radius) for Orbiting Scalpel power-up */
+static const int8_t orbit_dx[16] = { 22, 20, 16,  8,  0, -8, -16, -20, -22, -20, -16, -8,  0,  8, 16, 20 };
+static const int8_t orbit_dy[16] = {  0,  8, 16, 20, 22, 20,  16,   8,   0,  -8, -16, -20, -22, -20, -16, -8 };
 
 uint16_t bomb_cooldown;
 uint8_t  screen_shake;
@@ -84,6 +90,29 @@ static void fire_auto_bolt(void) {
     proj_vx[slot] = vx;
     proj_vy[slot] = vy;
     proj_life[slot] = 55;
+
+    if (powerup_active_type == POWERUP_SPREAD) {
+        int8_t s_vx[2], s_vy[2];
+        uint8_t k;
+        s_vx[0] = (int8_t)(vx - (vy >> 2));
+        s_vy[0] = (int8_t)(vy + (vx >> 2));
+        s_vx[1] = (int8_t)(vx + (vy >> 2));
+        s_vy[1] = (int8_t)(vy - (vx >> 2));
+        for (k = 0; k < 2; k++) {
+            uint8_t s2;
+            for (s2 = 0; s2 < MAX_PROJECTILES; s2++) {
+                if (!proj_active[s2]) {
+                    proj_active[s2] = 1;
+                    proj_x[s2] = player_x;
+                    proj_y[s2] = player_y;
+                    proj_vx[s2] = s_vx[k];
+                    proj_vy[s2] = s_vy[k];
+                    proj_life[s2] = 55;
+                    break;
+                }
+            }
+        }
+    }
 
     fire_timer = 30; /* ~2.0 shots/sec */
     sfx_shoot();
@@ -166,6 +195,31 @@ void weapons_update(void) {
             break;
         }
     }
+    /* Orbiting Scalpel collision (2 opposite blades) */
+    if (powerup_active_type == POWERUP_ORBIT) {
+        static uint8_t orbit_tick = 0;
+        uint8_t b;
+        orbit_tick++;
+        if ((orbit_tick & 1u) == 0u) {
+            orbit_step = (uint8_t)((orbit_step + 1u) & 15u);
+        }
+        for (b = 0; b < 2; b++) {
+            uint8_t idx = (uint8_t)((orbit_step + (b ? 8u : 0u)) & 15u);
+            int16_t bx = (int16_t)(player_px() + orbit_dx[idx]);
+            int16_t by = (int16_t)(player_py() + orbit_dy[idx]);
+            for (e = 0; e < MAX_ENEMIES; e++) {
+                int16_t ex, ey, dx, dy;
+                if (!enemy_active[e]) continue;
+                ex = (int16_t)(enemy_x[e] >> 4);
+                dx = (int16_t)(ex - bx);
+                if (dx < -9 || dx > 9) continue;
+                ey = (int16_t)(enemy_y[e] >> 4);
+                dy = (int16_t)(ey - by);
+                if (dy < -11 || dy > 11) continue;
+                enemies_damage(e, 1, player_x, player_y);
+            }
+        }
+    }
 }
 
 void weapons_render(int16_t cam_x, int16_t cam_y) {
@@ -205,8 +259,21 @@ void weapons_render(int16_t cam_x, int16_t cam_y) {
                 move_sprite(slot, (uint8_t)(sx + 4), (uint8_t)(sy + 8));
             }
         }
+    } else if (powerup_active_type == POWERUP_ORBIT) {
+        for (i = 0; i < 2; i++) {
+            uint8_t idx = (uint8_t)((orbit_step + (i ? 8u : 0u)) & 15u);
+            int16_t sx = (int16_t)(player_px() + orbit_dx[idx]) - cam_x;
+            int16_t sy = (int16_t)(player_py() + orbit_dy[idx]) - cam_y;
+            uint8_t slot = (uint8_t)(BOMB_OAM_BASE + i);
+            set_sprite_tile(slot, TILE_BOLT);
+            set_sprite_prop(slot, (uint8_t)(OAMF_CGB_PAL5 | ((orbit_step & 2u) ? S_FLIPX : 0u)));
+            move_sprite(slot, (uint8_t)(sx + 4), (uint8_t)(sy + 8));
+        }
+        for (i = 2; i < BOMB_SPARK_COUNT - 1; i++) {
+            move_sprite((uint8_t)(BOMB_OAM_BASE + i), 0, 0);
+        }
     } else {
-        for (i = 0; i < BOMB_SPARK_COUNT; i++) {
+        for (i = 0; i < BOMB_SPARK_COUNT - 1; i++) {
             move_sprite((uint8_t)(BOMB_OAM_BASE + i), 0, 0);
         }
     }

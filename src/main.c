@@ -9,13 +9,15 @@
 #include "map.h"
 #include "hud.h"
 #include "sfx.h"
+#include "powerups.h"
 
 /*
  * Doctor Survivors (GBDK-2020)
  * Modular 60 FPS GBC survivor prototype:
- *   - 20 simultaneous enemies (Bats & Skeletons) with OAM flicker rotation
+ *   - 20 simultaneous enemies (Viruses & Slimes) with OAM flicker rotation
  *   - 10 auto-aimed medical bolt projectiles
  *   - Mass Bomb on B with flash, shake, radial sparks & cooldown
+ *   - Occasional power-ups: Spread Shot, Sanitizer Aura, Orbiting Scalpel
  *
  * Controls:
  *   D-Pad  : Move (8-way, normalized diagonals)
@@ -36,6 +38,7 @@ static void reset_game(void) {
     player_reset();
     enemies_init();
     weapons_init();
+    powerups_init();
     game_state = STATE_PLAY;
     if (is_cgb) {
         set_bkg_palette(0, 4, bg_palettes);
@@ -114,6 +117,7 @@ void main(void) {
 
                 enemies_update(cam_x, cam_y);
                 weapons_update();
+                powerups_update(cam_x, cam_y);
 
                 if (player_hp <= 0) {
                     game_state = STATE_GAMEOVER;
@@ -142,6 +146,7 @@ void main(void) {
         player_render();
         enemies_render(cam_x, cam_y);
         weapons_render(cam_x, cam_y);
+        powerups_render(cam_x, cam_y);
         hud_update(game_state);
     }
 }

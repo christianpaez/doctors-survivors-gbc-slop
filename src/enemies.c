@@ -5,6 +5,7 @@
 #include "player.h"
 #include "assets.h"
 #include "sfx.h"
+#include "powerups.h"
 
 uint8_t enemy_active[MAX_ENEMIES];
 int16_t enemy_x[MAX_ENEMIES];
@@ -114,6 +115,7 @@ uint8_t enemies_damage(uint8_t idx, int8_t dmg, int16_t from_x, int16_t from_y) 
     if (enemy_hp[idx] <= 0) {
         enemy_active[idx] = 0;
         player_kills++;
+        powerups_try_spawn(enemy_x[idx], enemy_y[idx]);
         sfx_enemy_die();
         return 1;
     }
