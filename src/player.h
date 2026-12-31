@@ -13,7 +13,8 @@
 #define SKIN_CLASSIC 0
 #define SKIN_PLAGUE  1
 
-#define PLAYER_MAX_HP 5
+#define PLAYER_MAX_HP      5
+#define PLAYER_MAX_STAMINA 120
 
 /* Screen anchor where player stays centered (adjusted for 8px bottom HUD) */
 #define PLAYER_SCREEN_X 80
@@ -26,6 +27,7 @@ extern uint8_t  player_facing;
 extern uint8_t  player_moving;
 extern uint8_t  player_skin;
 extern uint8_t  player_sprinting;
+extern uint8_t  player_stamina;
 extern int8_t   player_hp;
 extern uint8_t  player_invuln;
 extern uint16_t player_kills;

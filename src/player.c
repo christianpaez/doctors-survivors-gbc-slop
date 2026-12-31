@@ -10,6 +10,7 @@ uint8_t  player_facing;
 uint8_t  player_moving;
 uint8_t  player_skin;
 uint8_t  player_sprinting;
+uint8_t  player_stamina;
 int8_t   player_hp;
 uint8_t  player_invuln;
 uint16_t player_kills;
@@ -29,6 +30,7 @@ void player_reset(void) {
     player_facing = DIR_DOWN;
     player_moving = 0;
     player_sprinting = 0;
+    player_stamina = PLAYER_MAX_STAMINA;
     player_hp = PLAYER_MAX_HP;
     player_invuln = 0;
     player_kills = 0;
@@ -66,11 +68,17 @@ void player_update(uint8_t joy, uint8_t pressed) {
         player_skin = (player_skin == SKIN_CLASSIC) ? SKIN_PLAGUE : SKIN_CLASSIC;
     }
 
-    player_sprinting = (joy & J_A) ? 1 : 0;
-    if (player_sprinting) {
+    if ((joy & J_A) && player_stamina > 0) {
+        player_sprinting = 1;
+        player_stamina--;
         /* 1.5x sprint boost */
         spd = (uint8_t)(spd + (spd >> 1));
         diag = (uint8_t)(diag + (diag >> 1));
+    } else {
+        player_sprinting = 0;
+        if (player_stamina < PLAYER_MAX_STAMINA) {
+            player_stamina++;
+        }
     }
 
     if (joy & J_LEFT)  dx -= 1;

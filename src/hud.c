@@ -70,24 +70,32 @@ void hud_update(uint8_t game_state) {
         put_u3(5, player_kills);
         put_str(9, " START:RETRY");
     } else {
-        /* 20 cols: "H:5 B:RDY K:000 DOC " */
+        /* 20 cols: "H:5 S:--- B:RDY K:00" */
         put_str(0, "H:");
         hud_row[2] = char_to_tile((char)('0' + (player_hp > 0 ? player_hp : 0)));
 
-        put_str(4, "B:");
-        if (bomb_cooldown == 0) {
-            put_str(6, "RDY");
-        } else {
-            uint8_t secs = (uint8_t)((bomb_cooldown + 59u) / 60u);
-            hud_row[6] = char_to_tile('0');
-            hud_row[7] = char_to_tile((char)('0' + secs));
-            hud_row[8] = char_to_tile('S');
+        put_str(4, "S:");
+        {
+            uint8_t bars = (uint8_t)((player_stamina + 39u) / 40u);
+            uint8_t b;
+            for (b = 0; b < 3; b++) {
+                hud_row[6 + b] = char_to_tile((b < bars) ? '-' : '.');
+            }
         }
 
-        put_str(10, "K:");
-        put_u3(12, player_kills);
+        put_str(10, "B:");
+        if (bomb_cooldown == 0) {
+            put_str(12, "RDY");
+        } else {
+            uint8_t secs = (uint8_t)((bomb_cooldown + 59u) / 60u);
+            hud_row[12] = char_to_tile('0');
+            hud_row[13] = char_to_tile((char)('0' + secs));
+            hud_row[14] = char_to_tile('S');
+        }
 
-        put_str(16, (player_skin == SKIN_PLAGUE) ? "PLG" : "DOC");
+        put_str(16, "K:");
+        hud_row[18] = char_to_tile((char)('0' + ((player_kills / 10u) % 10u)));
+        hud_row[19] = char_to_tile((char)('0' + (player_kills % 10u)));
     }
 
     set_win_tiles(0, 0, 20, 1, hud_row);

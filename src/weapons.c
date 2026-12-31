@@ -100,7 +100,10 @@ void weapons_try_bomb(int16_t cam_x, int16_t cam_y) {
     bomb_cx = player_x;
     bomb_cy = player_y;
 
-    enemies_bomb_screen(cam_x, cam_y);
+    if (enemies_bomb_screen(cam_x, cam_y) >= 5u && player_hp < PLAYER_MAX_HP) {
+        player_hp++;
+        sfx_bomb_ready();
+    }
     sfx_bomb();
 }
 
