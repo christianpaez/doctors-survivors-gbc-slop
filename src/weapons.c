@@ -179,12 +179,10 @@ void weapons_update(void) {
             if (!enemy_active[e]) {
                 continue;
             }
-            int16_t dx = (int16_t)(enemy_px[e] - px);
-            if (dx < -7 || dx > 7) {
+            if ((uint8_t)((uint8_t)(enemy_px[e] - px) + 7u) > 14u) {
                 continue;
             }
-            int16_t dy = (int16_t)(enemy_py[e] - py);
-            if (dy < -9 || dy > 9) {
+            if ((uint8_t)((uint8_t)(enemy_py[e] - py) + 9u) > 18u) {
                 continue;
             }
 
