@@ -237,6 +237,9 @@ void enemies_update(int16_t cam_x, int16_t cam_y) {
         spawn_timer = spawn_interval;
     }
 
+    int16_t ppx = player_px();
+    int16_t ppy = player_py();
+
     for (i = 0; i < MAX_ENEMIES; i++) {
         uint8_t spd;
         int16_t dx, dy;
@@ -292,8 +295,8 @@ void enemies_update(int16_t cam_x, int16_t cam_y) {
         enemy_py[i] = (int16_t)(enemy_y[i] >> 4);
 
         /* Contact damage check (tight 8px hitbox feels fair) */
-        pdx = (int16_t)(enemy_px[i] - player_px());
-        pdy = (int16_t)(enemy_py[i] - player_py());
+        pdx = (int16_t)(enemy_px[i] - ppx);
+        pdy = (int16_t)(enemy_py[i] - ppy);
         if (pdx >= -8 && pdx <= 8 && pdy >= -9 && pdy <= 9) {
             player_take_damage();
         }
@@ -319,7 +322,7 @@ void enemies_render(int16_t cam_x, int16_t cam_y) {
         }
 
         if (!enemy_active[idx]) {
-            move_sprite(slot, 0, 0);
+            shadow_OAM[slot].y = 0;
             idx++;
             continue;
         }
@@ -329,7 +332,7 @@ void enemies_render(int16_t cam_x, int16_t cam_y) {
 
         /* Hide off-screen enemies or those overlapping bottom HUD row */
         if (sx < -8 || sx > 168 || sy < -16 || sy > 136) {
-            move_sprite(slot, 0, 0);
+            shadow_OAM[slot].y = 0;
             idx++;
             continue;
         }
@@ -356,9 +359,10 @@ void enemies_render(int16_t cam_x, int16_t cam_y) {
             props |= S_FLIPX;
         }
 
-        set_sprite_tile(slot, tile);
-        set_sprite_prop(slot, props);
-        move_sprite(slot, (uint8_t)(sx + 4), (uint8_t)(sy + 8));
+        shadow_OAM[slot].tile = tile;
+        shadow_OAM[slot].prop = props;
+        shadow_OAM[slot].x = (uint8_t)(sx + 4);
+        shadow_OAM[slot].y = (uint8_t)(sy + 8);
         idx++;
     }
 }

@@ -222,18 +222,19 @@ void weapons_render(int16_t cam_x, int16_t cam_y) {
     for (i = 0; i < MAX_PROJECTILES; i++) {
         uint8_t slot = (uint8_t)(PROJ_OAM_BASE + i);
         if (!proj_active[i]) {
-            move_sprite(slot, 0, 0);
+            shadow_OAM[slot].y = 0;
             continue;
         }
         int16_t sx = (int16_t)(proj_x[i] >> 4) - cam_x;
         int16_t sy = (int16_t)(proj_y[i] >> 4) - cam_y;
         if (sx < -8 || sx > 168 || sy < -16 || sy > 136) {
-            move_sprite(slot, 0, 0);
+            shadow_OAM[slot].y = 0;
             continue;
         }
-        set_sprite_tile(slot, TILE_BOLT);
-        set_sprite_prop(slot, OAMF_CGB_PAL4);
-        move_sprite(slot, (uint8_t)(sx + 4), (uint8_t)(sy + 8));
+        shadow_OAM[slot].tile = TILE_BOLT;
+        shadow_OAM[slot].prop = OAMF_CGB_PAL4;
+        shadow_OAM[slot].x = (uint8_t)(sx + 4);
+        shadow_OAM[slot].y = (uint8_t)(sy + 8);
     }
 
     /* Render 8 expanding radial sparks during Mass Bomb blast */
