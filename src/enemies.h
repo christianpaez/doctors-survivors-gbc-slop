@@ -15,6 +15,8 @@
 extern uint8_t enemy_active[MAX_ENEMIES];
 extern int16_t enemy_x[MAX_ENEMIES];       /* Q12.4 world position */
 extern int16_t enemy_y[MAX_ENEMIES];       /* Q12.4 world position */
+extern int16_t enemy_px[MAX_ENEMIES];      /* Cached integer pixel X */
+extern int16_t enemy_py[MAX_ENEMIES];      /* Cached integer pixel Y */
 extern int8_t  enemy_hp[MAX_ENEMIES];
 extern uint8_t enemy_type[MAX_ENEMIES];
 extern uint8_t enemy_flash[MAX_ENEMIES];   /* Hit flash frames */

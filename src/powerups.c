@@ -69,8 +69,8 @@ void powerups_update(int16_t cam_x, int16_t cam_y) {
                 if (!enemy_active[i]) {
                     continue;
                 }
-                dx = (int16_t)((enemy_x[i] - player_x) >> 4);
-                dy = (int16_t)((enemy_y[i] - player_y) >> 4);
+                dx = (int16_t)(enemy_px[i] - player_px());
+                dy = (int16_t)(enemy_py[i] - player_py());
                 dist = (uint16_t)((dx < 0 ? -dx : dx) + (dy < 0 ? -dy : dy));
                 if (dist < 26u) {
                     enemies_damage(i, 1, player_x, player_y);

@@ -10,6 +10,8 @@
 uint8_t enemy_active[MAX_ENEMIES];
 int16_t enemy_x[MAX_ENEMIES];
 int16_t enemy_y[MAX_ENEMIES];
+int16_t enemy_px[MAX_ENEMIES];
+int16_t enemy_py[MAX_ENEMIES];
 int8_t  enemy_hp[MAX_ENEMIES];
 uint8_t enemy_type[MAX_ENEMIES];
 uint8_t enemy_flash[MAX_ENEMIES];
@@ -285,9 +287,13 @@ void enemies_update(int16_t cam_x, int16_t cam_y) {
             }
         }
 
+        /* Cache integer pixel coords once per frame for render & collision */
+        enemy_px[i] = (int16_t)(enemy_x[i] >> 4);
+        enemy_py[i] = (int16_t)(enemy_y[i] >> 4);
+
         /* Contact damage check (tight 8px hitbox feels fair) */
-        pdx = (int16_t)((enemy_x[i] - player_x) >> 4);
-        pdy = (int16_t)((enemy_y[i] - player_y) >> 4);
+        pdx = (int16_t)(enemy_px[i] - player_px());
+        pdy = (int16_t)(enemy_py[i] - player_py());
         if (pdx >= -8 && pdx <= 8 && pdy >= -9 && pdy <= 9) {
             player_take_damage();
         }
@@ -318,8 +324,8 @@ void enemies_render(int16_t cam_x, int16_t cam_y) {
             continue;
         }
 
-        int16_t sx = (int16_t)(enemy_x[idx] >> 4) - cam_x;
-        int16_t sy = (int16_t)(enemy_y[idx] >> 4) - cam_y;
+        int16_t sx = enemy_px[idx] - cam_x;
+        int16_t sy = enemy_py[idx] - cam_y;
 
         /* Hide off-screen enemies or those overlapping bottom HUD row */
         if (sx < -8 || sx > 168 || sy < -16 || sy > 136) {

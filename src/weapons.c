@@ -179,13 +179,11 @@ void weapons_update(void) {
             if (!enemy_active[e]) {
                 continue;
             }
-            int16_t ex = (int16_t)(enemy_x[e] >> 4);
-            int16_t dx = (int16_t)(ex - px);
+            int16_t dx = (int16_t)(enemy_px[e] - px);
             if (dx < -7 || dx > 7) {
                 continue;
             }
-            int16_t ey = (int16_t)(enemy_y[e] >> 4);
-            int16_t dy = (int16_t)(ey - py);
+            int16_t dy = (int16_t)(enemy_py[e] - py);
             if (dy < -9 || dy > 9) {
                 continue;
             }
@@ -208,13 +206,11 @@ void weapons_update(void) {
             int16_t bx = (int16_t)(player_px() + orbit_dx[idx]);
             int16_t by = (int16_t)(player_py() + orbit_dy[idx]);
             for (e = 0; e < MAX_ENEMIES; e++) {
-                int16_t ex, ey, dx, dy;
+                int16_t dx, dy;
                 if (!enemy_active[e]) continue;
-                ex = (int16_t)(enemy_x[e] >> 4);
-                dx = (int16_t)(ex - bx);
+                dx = (int16_t)(enemy_px[e] - bx);
                 if (dx < -9 || dx > 9) continue;
-                ey = (int16_t)(enemy_y[e] >> 4);
-                dy = (int16_t)(ey - by);
+                dy = (int16_t)(enemy_py[e] - by);
                 if (dy < -11 || dy > 11) continue;
                 enemies_damage(e, 1, player_x, player_y);
             }
